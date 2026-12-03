@@ -19,6 +19,11 @@ export const metadata: Metadata = {
   title: "Seekho — Red-Pen Tutor",
   description:
     "Photograph your Class 10 maths working. Seekho circles the exact line where it went wrong and guides you to fix it yourself.",
+  icons: {
+    icon: "/home/logo-icon.png",
+    shortcut: "/home/logo-icon.png",
+    apple: "/home/logo-icon.png",
+  },
 };
 
 export default function RootLayout({
