@@ -4,28 +4,6 @@ An interactive Class 10 maths tutor. Instead of ignoring a student's work and pr
 
 ---
 
-## Approach & Key Ideas
-
-1. **Visual "Red-Pen" Pinpointing (`src/components/NotebookViewer.tsx`, `src/app/api/analyze/route.ts`)**
-   - Uses **Gemini 2.5 Flash Vision** with a strict JSON schema (`ANALYZE_RESPONSE_SCHEMA`) to transcribe each step, classify the root misconception (`SIGN_ERROR`, `FORMULA_RECALL`, `ALGEBRAIC_DISTRIBUTION`, `ARITHMETIC_SLIP`, `CONCEPTUAL_GAP`), and return normalized bounding-box coordinates (`[ymin, xmin, ymax, xmax]`) for the first broken line.
-   - Renders a red-pen highlight directly over the broken line on the student's notebook photo, plus a KaTeX step-by-step breakdown.
-
-2. **4-Level Adaptive Socratic State Machine (`src/lib/prompts.ts`, `src/app/api/chat/route.ts`)**
-   - Handles both a student who gets it quickly and a student who stays confused by escalating strategy rather than repeating the same hint:
-     - **Level 0 (Pinpoint):** Points to the exact broken step and asks one focused question.
-     - **Level 1 (Rule Recall):** Refreshes the underlying Class 10 rule/identity without solving their line.
-     - **Level 2 (Parallel Micro-Example):** Teaches the pattern using a tiny, unrelated example with small numbers.
-     - **Level 3 (Guided Fill-in-the-Blank):** Gives the structural skeleton of *only* that broken line with a `[ ? ]` blank.
-
-3. **Deterministic No-Spoiler Guardrail & Live Cost Telemetry (`src/lib/gemini.ts`)**
-   - `checkAndSanitizeAnswerLeak()` checks tutor responses against `expectedFinalAnswer` before returning them to the student.
-   - Every turn reports live latency (ms) and estimated cost (₹ / USD) in the UI.
-
-4. **English & Hinglish Support**
-   - Instant toggle in the header for natural Indian classroom Hinglish explanations.
-
----
-
 ## Setup Steps
 
 ### Prerequisites
@@ -47,6 +25,28 @@ Open [http://localhost:3000](http://localhost:3000). You can upload any handwrit
 npm run eval
 ```
 Runs `evals/run_evals.mjs` against the 3 sample notebooks to verify broken-step accuracy, zero spoiler leakage, and latency.
+---
+
+## Approach & Key Ideas
+
+1. **Visual "Red-Pen" Pinpointing (`src/components/NotebookViewer.tsx`, `src/app/api/analyze/route.ts`)**
+   - Uses **Gemini 3.5 Flash Lite Vision** with a strict JSON schema (`ANALYZE_RESPONSE_SCHEMA`) to transcribe each step, classify the root misconception (`SIGN_ERROR`, `FORMULA_RECALL`, `ALGEBRAIC_DISTRIBUTION`, `ARITHMETIC_SLIP`, `CONCEPTUAL_GAP`), and return normalized bounding-box coordinates (`[ymin, xmin, ymax, xmax]`) for the first broken line.
+   - Renders a red-pen highlight directly over the broken line on the student's notebook photo, plus a KaTeX step-by-step breakdown.
+
+2. **4-Level Adaptive Socratic State Machine (`src/lib/prompts.ts`, `src/app/api/chat/route.ts`)**
+   - Handles both a student who gets it quickly and a student who stays confused by escalating strategy rather than repeating the same hint:
+     - **Level 0 (Pinpoint):** Points to the exact broken step and asks one focused question.
+     - **Level 1 (Rule Recall):** Refreshes the underlying Class 10 rule/identity without solving their line.
+     - **Level 2 (Parallel Micro-Example):** Teaches the pattern using a tiny, unrelated example with small numbers.
+     - **Level 3 (Guided Fill-in-the-Blank):** Gives the structural skeleton of *only* that broken line with a `[ ? ]` blank.
+
+3. **Deterministic No-Spoiler Guardrail & Live Cost Telemetry (`src/lib/gemini.ts`)**
+   - `checkAndSanitizeAnswerLeak()` checks tutor responses against `expectedFinalAnswer` before returning them to the student.
+   - Every turn reports live latency (ms) and estimated cost (₹ / USD) in the UI.
+
+4. **English & Hinglish Support**
+   - Instant toggle in the header for natural Indian classroom Hinglish explanations.
+
 
 ---
 

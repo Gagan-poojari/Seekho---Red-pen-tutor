@@ -6,23 +6,15 @@ import { usePathname } from "next/navigation";
 import { Menu, PlayCircle, X } from "lucide-react";
 import type { LanguageMode } from "@/lib/types";
 
-interface SessionStats {
-  turns: number;
-  avgLatency: number;
-  totalInr: string;
-}
-
 interface NavbarProps {
   language?: LanguageMode;
   onLanguageChange?: (lang: LanguageMode) => void;
-  sessionStats?: SessionStats;
   onReset?: () => void;
 }
 
 export function Navbar({
   language,
   onLanguageChange,
-  sessionStats,
   onReset,
 }: NavbarProps) {
   const pathname = usePathname();
@@ -105,13 +97,6 @@ export function Navbar({
 
         {/* Right Controls */}
         <div className="flex items-center gap-3">
-          {sessionStats && sessionStats.turns > 0 && (
-            <div className="hidden rounded-full bg-[var(--soft)] px-3.5 py-1.5 text-xs font-medium text-[var(--mute)] lg:block">
-              {sessionStats.turns} turns · {sessionStats.avgLatency}ms avg · ₹
-              {sessionStats.totalInr}
-            </div>
-          )}
-
           {language && onLanguageChange && (
             <div
               role="group"

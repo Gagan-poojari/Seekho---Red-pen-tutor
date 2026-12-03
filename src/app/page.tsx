@@ -1,6 +1,6 @@
 "use client";
 
-import React, { useMemo, useState } from "react";
+import React, { useState } from "react";
 import { Upload } from "lucide-react";
 import { Navbar } from "@/components/Navbar";
 import { NotebookViewer } from "@/components/NotebookViewer";
@@ -59,25 +59,6 @@ export default function HomePage() {
   const [currentStepNumber, setCurrentStepNumber] = useState<number>(1);
   const [problemSolved, setProblemSolved] = useState(false);
 
-  const sessionStats = useMemo(() => {
-    let totalInr = diagnosis?.telemetry.estimatedCostInr ?? 0;
-    let totalLatency = diagnosis?.telemetry.latencyMs ?? 0;
-    let count = diagnosis ? 1 : 0;
-
-    for (const m of messages) {
-      if (m.telemetry) {
-        totalInr += m.telemetry.estimatedCostInr;
-        totalLatency += m.telemetry.latencyMs;
-        count += 1;
-      }
-    }
-    return {
-      totalInr: totalInr.toFixed(3),
-      avgLatency: count > 0 ? Math.round(totalLatency / count) : 0,
-      turns: count,
-    };
-  }, [diagnosis, messages]);
-
   const analyzeImage = async (
     base64DataUrl: string,
     mimeType: string,
@@ -102,9 +83,12 @@ export default function HomePage() {
         }),
       });
 
-      const data = await res.json();
-      if (!res.ok) {
-        throw new Error(data.error || "Analysis failed.");
+      const data = await res.json().catch(() => null);
+      if (!res.ok || !data) {
+        throw new Error(
+          (data && typeof data.error === "string" && data.error) ||
+            "Could not analyze this photo. Please try again."
+        );
       }
 
       const diag = data as DiagnosisResult;
@@ -186,9 +170,12 @@ export default function HomePage() {
         }),
       });
 
-      const data = await res.json();
-      if (!res.ok) {
-        throw new Error(data.error || "Tutor reply failed.");
+      const data = await res.json().catch(() => null);
+      if (!res.ok || !data) {
+        throw new Error(
+          (data && typeof data.error === "string" && data.error) ||
+            "Could not send your message. Please try again."
+        );
       }
 
       const turn = data as TutorTurnResponse;
@@ -262,7 +249,6 @@ export default function HomePage() {
       <Navbar
         language={language}
         onLanguageChange={setLanguage}
-        sessionStats={sessionStats}
         onReset={handleReset}
       />
 
@@ -416,7 +402,9 @@ export default function HomePage() {
                 language={language}
                 problemSolved={problemSolved}
                 isSending={isSending || isAnalyzing}
+                isValidMathsAttempt={diagnosis?.isValidMathsAttempt ?? true}
                 onSendMessage={handleSendMessage}
+                onReset={handleReset}
               />
             </div>
           </div>

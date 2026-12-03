@@ -3,7 +3,7 @@ import type { TurnTelemetry } from "./types";
 
 export const DEFAULT_MODEL = "gemini-3.5-flash-lite";
 
-// Gemini 2.5 Flash approximate pricing (USD per 1M tokens) for live cost telemetry
+// Gemini 3.5 Flash approximate pricing (USD per 1M tokens) for live cost telemetry
 const INPUT_COST_PER_M = 0.15;
 const OUTPUT_COST_PER_M = 0.6;
 const USD_TO_INR = 85;
@@ -68,4 +68,48 @@ export function checkAndSanitizeAnswerLeak(
   }
 
   return { safeReply: reply, leakBlocked: false };
+}
+
+
+/**
+ * Converts raw SDK / HTTP JSON errors into concise, user-friendly messages
+ * so raw JSON payloads never leak into the UI.
+ */
+export function formatUserFacingError(err: unknown, fallback: string): string {
+  const raw = err instanceof Error ? err.message : String(err ?? "");
+  let extracted = raw.trim();
+
+  if (extracted.startsWith("{")) {
+    try {
+      const parsed = JSON.parse(extracted) as {
+        error?: { code?: number; message?: string; status?: string };
+        message?: string;
+      };
+      extracted = parsed.error?.message || parsed.message || fallback;
+    } catch {
+      // Not valid JSON; fall through to pattern checks
+    }
+  }
+
+  const lower = extracted.toLowerCase();
+  if (lower.includes("gemini_api_key")) {
+    return "API key is missing or invalid. Please check your server configuration.";
+  }
+  if (lower.includes("503") || lower.includes("overloaded") || lower.includes("unavailable")) {
+    return "The tutor is a bit busy right now. Please try again in a few seconds.";
+  }
+  if (lower.includes("429") || lower.includes("quota") || lower.includes("resource_exhausted")) {
+    return "Too many requests right now. Please wait a moment and try again.";
+  }
+  if (lower.includes("401") || lower.includes("403") || lower.includes("api_key_invalid")) {
+    return "Authentication failed. Please verify your Gemini API key.";
+  }
+  if (lower.includes("invalid_argument") || lower.includes("unable to process input image")) {
+    return "Could not read that image. Please upload a clear PNG, JPG, or WebP photo.";
+  }
+
+  if (!extracted || extracted.startsWith("{") || extracted.length > 160) {
+    return fallback;
+  }
+  return extracted;
 }

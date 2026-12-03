@@ -9,6 +9,11 @@ import type {
 export const ANALYZE_RESPONSE_SCHEMA: Schema = {
   type: Type.OBJECT,
   properties: {
+    isValidMathsAttempt: {
+      type: Type.BOOLEAN,
+      description:
+        "True ONLY if the image actually shows a maths problem or handwritten maths working. False for pets, selfies, memes, blank pages, or unrelated photos.",
+    },
     problemStatement: {
       type: Type.STRING,
       description: "Plain English statement of the Class 10 maths question.",
@@ -77,6 +82,7 @@ export const ANALYZE_RESPONSE_SCHEMA: Schema = {
     },
   },
   required: [
+    "isValidMathsAttempt",
     "problemStatement",
     "problemLatex",
     "topic",
@@ -132,10 +138,22 @@ function languageInstruction(language: LanguageMode): string {
 
 export function buildAnalyzeSystemPrompt(language: LanguageMode): string {
   return `You are an expert Class 10 Maths teacher in India (Seekho Red-Pen Tutor).
-A student has uploaded a photo of a maths question and their handwritten attempt.
+A student has uploaded an image.
 
 Your job:
-1. Carefully read the question and every handwritten line/step in the student's attempt.
+0. First verify whether the image actually shows a maths question or handwritten maths working.
+   - If the image is NOT maths (e.g., a pet, selfie, meme, scenery, blank page, or unrelated photo), set:
+     - isValidMathsAttempt: false
+     - problemStatement: ""
+     - problemLatex: ""
+     - topic: "Not a maths problem"
+     - steps: []
+     - firstErrorStepNumber: null
+     - misconceptionCategory: "NO_ERROR"
+     - misconceptionSummary: "Unrelated image uploaded."
+     - expectedFinalAnswer: ""
+     - initialPrompt: A brief, friendly 1-2 sentence note asking them to upload a clear photo of their maths problem or handwritten working. Do NOT invent or hallucinate any maths equation.
+1. If it IS a maths problem/attempt, set isValidMathsAttempt: true and carefully read the question and every handwritten line/step.
 2. Transcribe each step in order, and estimate its normalized bounding box [ymin, xmin, ymax, xmax] (0 to 1000) in the image so our UI can draw a red-pen highlight on the exact broken line.
 3. Find the FIRST step where the student's thinking broke down. Mark earlier steps "correct", that step "broken", and any later steps that only fail because of that mistake as "downstream_affected".
 4. Classify the root misconception.

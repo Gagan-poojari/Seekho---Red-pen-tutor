@@ -3,6 +3,7 @@ import {
   checkAndSanitizeAnswerLeak,
   computeTelemetry,
   DEFAULT_MODEL,
+  formatUserFacingError,
   getGeminiClient,
 } from "@/lib/gemini";
 import { buildSocraticTurnPrompt, TUTOR_TURN_SCHEMA } from "@/lib/prompts";
@@ -99,8 +100,11 @@ export async function POST(req: NextRequest) {
 
     return NextResponse.json(result);
   } catch (err) {
-    const message = err instanceof Error ? err.message : "Failed to process tutor turn.";
-    console.error("[/api/chat] Error:", message);
+    console.error("[/api/chat] Error:", err);
+    const message = formatUserFacingError(
+      err,
+      "Could not send your message. Please try again."
+    );
     return NextResponse.json({ error: message }, { status: 500 });
   }
 }

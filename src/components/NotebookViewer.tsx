@@ -93,7 +93,20 @@ export function NotebookViewer({
       </div>
 
       {/* Line by line */}
-      {diagnosis && (
+      {diagnosis && !diagnosis.isValidMathsAttempt && (
+        <div className="rise rounded-2xl bg-white p-4 shadow-sm">
+          <p className="text-sm font-semibold text-[var(--ink)]">
+            No maths working detected
+          </p>
+          <p className="mt-1 text-xs leading-relaxed text-[var(--mute)]">
+            This photo doesn&apos;t appear to contain a maths problem or
+            handwritten solution. Upload a clear notebook photo or try one of
+            the sample pages.
+          </p>
+        </div>
+      )}
+
+      {diagnosis && diagnosis.isValidMathsAttempt && (
         <div className="thin-scroll -mr-1 flex min-h-0 flex-1 flex-col gap-3 overflow-y-auto pr-1">
           <div className="rise rounded-2xl bg-white p-4 shadow-sm">
             <div className="flex flex-wrap items-center justify-between gap-2">

@@ -39,6 +39,7 @@ export interface TurnTelemetry {
 }
 
 export interface DiagnosisResult {
+  isValidMathsAttempt: boolean;
   problemStatement: string;
   problemLatex: string;
   topic: string;

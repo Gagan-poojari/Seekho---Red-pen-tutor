@@ -1,7 +1,7 @@
 "use client";
 
 import React, { useEffect, useRef, useState } from "react";
-import { ArrowDown, ArrowUp, Check } from "lucide-react";
+import { ArrowDown, ArrowUp, Check, PenTool, RotateCcw } from "lucide-react";
 import type { ChatMessage, LanguageMode, ScaffoldingLevel } from "@/lib/types";
 import { MathText } from "./MathText";
 
@@ -11,7 +11,9 @@ interface TutorChatProps {
   language: LanguageMode;
   problemSolved: boolean;
   isSending: boolean;
+  isValidMathsAttempt?: boolean;
   onSendMessage: (text: string) => void;
+  onReset?: () => void;
 }
 
 const SCAFFOLDING_STEPS: { level: ScaffoldingLevel; label: string; desc: string }[] = [
@@ -23,20 +25,16 @@ const SCAFFOLDING_STEPS: { level: ScaffoldingLevel; label: string; desc: string 
 
 const MATH_SYMBOLS = ["x²", "√", "±", "÷", "×", "θ", "="];
 
-function PenMark({ className = "" }: { className?: string }) {
+function TutorAvatar({ active = true }: { active?: boolean }) {
   return (
-    <svg
+    <span
       aria-hidden
-      viewBox="0 0 28 28"
-      className={className}
-      fill="none"
-      stroke="var(--red)"
-      strokeWidth="2.4"
-      strokeLinecap="round"
+      className={`mt-0.5 inline-flex shrink-0 items-center justify-center rounded-full bg-[var(--red)]/10 text-[var(--red)] ${
+        active ? "h-7 w-7" : "h-6 w-6 opacity-55"
+      }`}
     >
-      <ellipse cx="14" cy="14" rx="11.5" ry="8.5" transform="rotate(-8 14 14)" />
-      <path d="M10.5 11l7 6M17.5 11l-7 6" />
-    </svg>
+      <PenTool className={active ? "h-3.5 w-3.5" : "h-3 w-3"} />
+    </span>
   );
 }
 
@@ -46,7 +44,9 @@ export function TutorChat({
   language,
   problemSolved,
   isSending,
+  isValidMathsAttempt = true,
   onSendMessage,
+  onReset,
 }: TutorChatProps) {
   const [input, setInput] = useState("");
   const [showScrollBtn, setShowScrollBtn] = useState(false);
@@ -63,12 +63,11 @@ export function TutorChat({
   }, [messages, isSending]);
 
   useEffect(() => {
-    if (!isSending && messages.length > 0) {
+    if (!isSending && messages.length > 0 && isValidMathsAttempt) {
       textareaRef.current?.focus();
     }
-  }, [isSending, messages.length]);
+  }, [isSending, messages.length, isValidMathsAttempt]);
 
-  // Auto-resize textarea up to 4 lines
   useEffect(() => {
     const el = textareaRef.current;
     if (!el) return;
@@ -130,55 +129,43 @@ export function TutorChat({
 
   return (
     <div className="relative flex h-full flex-col overflow-hidden rounded-3xl border border-[var(--line)] bg-white">
-      {/* Hint Progression Bar */}
-      <div className="px-5 pb-4 pt-4 sm:px-6">
-        <div className="flex items-end justify-between gap-2">
-          <div className="flex items-center gap-2">
-            <span className="inline-block h-2 w-2 rounded-full bg-[var(--red)]" />
-            <p className="text-sm font-bold tracking-tight sm:text-base">
-              {current?.label}
-            </p>
-          </div>
-          <p className="text-xs font-medium text-[var(--mute)]">
-            Hint {scaffoldingLevel + 1} of 4 · {current?.desc}
+      {/* Compact Header */}
+      <div className="flex items-center justify-between gap-4 px-5 py-4 sm:px-6">
+        <div className="min-w-0">
+          <p className="text-sm font-bold tracking-tight text-[var(--ink)] sm:text-base">
+            {isValidMathsAttempt ? current?.label : "Upload a maths photo"}
+          </p>
+          <p className="truncate text-xs text-[var(--mute)]">
+            {isValidMathsAttempt
+              ? current?.desc
+              : "No handwritten maths working detected"}
           </p>
         </div>
 
-        <div className="mt-2.5 flex items-center" aria-hidden>
-          <div className="grid flex-1 grid-cols-4 gap-1.5">
-            {SCAFFOLDING_STEPS.map((s) => (
-              <span
-                key={s.level}
-                className="relative h-2 overflow-hidden rounded-full bg-[var(--soft)]"
-              >
+        {isValidMathsAttempt && (
+          <div className="flex shrink-0 items-center gap-2.5" aria-label={`Hint stage ${scaffoldingLevel + 1} of 4`}>
+            <div className="grid w-24 grid-cols-4 gap-1 sm:w-28" aria-hidden>
+              {SCAFFOLDING_STEPS.map((s) => (
                 <span
-                  className="absolute inset-0 origin-left bg-[var(--red)] transition-transform duration-700"
-                  style={{
-                    transform:
-                      scaffoldingLevel >= s.level ? "scaleX(1)" : "scaleX(0)",
-                    transitionTimingFunction: "var(--ease)",
-                    transitionDelay: `${s.level * 90}ms`,
-                  }}
-                />
-              </span>
-            ))}
-          </div>
-        </div>
-
-        <div className="mt-1.5 grid grid-cols-4 gap-1.5 text-[11px] font-semibold">
-          {SCAFFOLDING_STEPS.map((s) => (
-            <span
-              key={s.level}
-              className={
-                scaffoldingLevel === s.level
-                  ? "text-[var(--ink)]"
-                  : "text-[var(--mute)]/70"
-              }
-            >
-              {s.label}
+                  key={s.level}
+                  className="relative h-1.5 overflow-hidden rounded-full bg-[var(--soft)]"
+                >
+                  <span
+                    className="absolute inset-0 origin-left bg-[var(--red)] transition-transform duration-500"
+                    style={{
+                      transform:
+                        scaffoldingLevel >= s.level ? "scaleX(1)" : "scaleX(0)",
+                      transitionTimingFunction: "var(--ease)",
+                    }}
+                  />
+                </span>
+              ))}
+            </div>
+            <span className="text-xs font-semibold text-[var(--mute)]">
+              {scaffoldingLevel + 1}/4
             </span>
-          ))}
-        </div>
+          </div>
+        )}
       </div>
 
       {/* Conversation Area */}
@@ -189,7 +176,7 @@ export function TutorChat({
       >
         {messages.length === 0 && isSending && (
           <div className="rise flex items-start gap-3 rounded-2xl border border-[var(--line)] bg-[var(--soft)]/60 p-4">
-            <PenMark className="mt-0.5 h-6 w-6 shrink-0 animate-pulse" />
+            <TutorAvatar active />
             <div>
               <p className="text-sm font-semibold text-[var(--ink)]">
                 Reading your notebook &amp; checking each step…
@@ -217,11 +204,7 @@ export function TutorChat({
                       : "bg-transparent px-1 py-1"
                   }`}
                 >
-                  <PenMark
-                    className={`mt-0.5 shrink-0 ${
-                      isCurrent ? "h-6 w-6" : "h-4 w-4 opacity-40"
-                    }`}
-                  />
+                  <TutorAvatar active={isCurrent} />
                   <div className="min-w-0 flex-1">
                     <div
                       className={
@@ -232,24 +215,11 @@ export function TutorChat({
                     >
                       <MathText text={msg.content} />
                     </div>
-                    {(msg.telemetry || msg.answerLeakBlocked) && (
-                      <div className="mt-2 flex flex-wrap items-center gap-x-3 gap-y-1 text-[11px] font-medium text-[var(--mute)]/80">
-                        {msg.scaffoldingLevel !== undefined && (
-                          <span className="text-[var(--red)]">
-                            {SCAFFOLDING_STEPS[msg.scaffoldingLevel]?.label}
-                          </span>
-                        )}
-                        {msg.telemetry && (
-                          <span>
-                            {msg.telemetry.latencyMs}ms · ₹
-                            {msg.telemetry.estimatedCostInr}
-                          </span>
-                        )}
-                        {msg.answerLeakBlocked && (
-                          <span className="rounded-full bg-white px-2 py-0.5 text-[var(--ink)] shadow-xs">
-                            Answer withheld
-                          </span>
-                        )}
+                    {msg.answerLeakBlocked && (
+                      <div className="mt-2">
+                        <span className="rounded-full bg-white px-2.5 py-0.5 text-[11px] font-medium text-[var(--ink)] shadow-xs">
+                          Answer withheld
+                        </span>
                       </div>
                     )}
                   </div>
@@ -265,7 +235,7 @@ export function TutorChat({
 
         {messages.length > 0 && isSending && (
           <div className="rise flex items-center gap-3 px-1">
-            <PenMark className="h-5 w-5 shrink-0 opacity-40" />
+            <TutorAvatar active={false} />
             <div className="dots py-1.5" aria-label="Reviewing your step">
               <span />
               <span />
@@ -278,6 +248,19 @@ export function TutorChat({
           <div className="rise flex items-center gap-3 rounded-2xl border border-[var(--ok)]/20 bg-[var(--ok)]/10 px-4 py-3.5 text-sm font-semibold text-[var(--ok)] sm:text-base">
             <Check className="h-5 w-5 shrink-0" strokeWidth={3} />
             You found the slip and fixed it yourself.
+          </div>
+        )}
+
+        {!isValidMathsAttempt && !isSending && onReset && (
+          <div className="rise pt-1">
+            <button
+              type="button"
+              onClick={onReset}
+              className="inline-flex items-center gap-2 rounded-full bg-[var(--ink)] px-5 py-2.5 text-sm font-semibold text-white transition hover:bg-[var(--red)]"
+            >
+              <RotateCcw className="h-4 w-4" />
+              Try another photo
+            </button>
           </div>
         )}
 
@@ -296,69 +279,71 @@ export function TutorChat({
         </button>
       )}
 
-      {/* Composer */}
-      <div className="border-t border-[var(--line)] bg-white px-5 pb-4 pt-3 sm:px-6">
-        {!problemSolved && (
-          <div className="mb-2.5 flex flex-wrap items-center justify-between gap-2">
-            <div className="flex flex-wrap gap-1.5">
-              {quickPrompts.map((q) => (
-                <button
-                  key={q}
-                  type="button"
-                  disabled={isSending}
-                  onClick={() => onSendMessage(q)}
-                  className="rounded-full bg-[var(--soft)] px-3 py-1.5 text-xs font-medium text-[var(--ink)] transition hover:bg-[var(--ink)] hover:text-white disabled:opacity-40"
-                >
-                  {q}
-                </button>
-              ))}
-            </div>
+      {/* Composer (hidden when photo is not a maths problem) */}
+      {isValidMathsAttempt && (
+        <div className="border-t border-[var(--line)] bg-white px-5 pb-4 pt-3 sm:px-6">
+          {!problemSolved && (
+            <div className="mb-2.5 flex flex-wrap items-center justify-between gap-2">
+              <div className="flex flex-wrap gap-1.5">
+                {quickPrompts.map((q) => (
+                  <button
+                    key={q}
+                    type="button"
+                    disabled={isSending}
+                    onClick={() => onSendMessage(q)}
+                    className="rounded-full bg-[var(--soft)] px-3 py-1.5 text-xs font-medium text-[var(--ink)] transition hover:bg-[var(--ink)] hover:text-white disabled:opacity-40"
+                  >
+                    {q}
+                  </button>
+                ))}
+              </div>
 
-            {/* Quick Math Symbol Bar */}
-            <div className="hidden items-center gap-1 sm:flex" aria-label="Insert math symbol">
-              {MATH_SYMBOLS.map((sym) => (
-                <button
-                  key={sym}
-                  type="button"
-                  disabled={isSending}
-                  onClick={() => insertSymbol(sym)}
-                  className="rounded-md border border-[var(--line)] bg-white px-2 py-0.5 text-xs font-semibold text-[var(--mute)] transition hover:border-[var(--ink)] hover:text-[var(--ink)] disabled:opacity-40"
-                >
-                  {sym}
-                </button>
-              ))}
+              {/* Quick Math Symbol Bar */}
+              <div className="hidden items-center gap-1 sm:flex" aria-label="Insert math symbol">
+                {MATH_SYMBOLS.map((sym) => (
+                  <button
+                    key={sym}
+                    type="button"
+                    disabled={isSending}
+                    onClick={() => insertSymbol(sym)}
+                    className="rounded-md border border-[var(--line)] bg-white px-2 py-0.5 text-xs font-semibold text-[var(--mute)] transition hover:border-[var(--ink)] hover:text-[var(--ink)] disabled:opacity-40"
+                  >
+                    {sym}
+                  </button>
+                ))}
+              </div>
             </div>
-          </div>
-        )}
+          )}
 
-        <form
-          onSubmit={handleSubmit}
-          className="flex items-end gap-2 rounded-2xl border-2 border-[var(--line)] bg-white py-1.5 pl-4 pr-1.5 transition-colors focus-within:border-[var(--ink)]"
-        >
-          <textarea
-            ref={textareaRef}
-            rows={1}
-            value={input}
-            onChange={(e) => setInput(e.target.value)}
-            onKeyDown={handleKeyDown}
-            disabled={isSending}
-            placeholder={
-              language === "hinglish"
-                ? "Apna corrected step ya doubt likho… (Enter to send)"
-                : "Write your corrected line, or ask for a nudge… (Enter to send)"
-            }
-            className="thin-scroll max-h-28 flex-1 resize-none bg-transparent py-2 text-sm leading-relaxed placeholder:text-[var(--mute)]/70 focus:outline-none sm:text-[15px]"
-          />
-          <button
-            type="submit"
-            aria-label="Send"
-            disabled={!input.trim() || isSending}
-            className="inline-flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-[var(--ink)] text-white transition duration-300 hover:bg-[var(--red)] active:scale-95 disabled:opacity-25 disabled:hover:bg-[var(--ink)]"
+          <form
+            onSubmit={handleSubmit}
+            className="flex items-end gap-2 rounded-2xl border-2 border-[var(--line)] bg-white py-1.5 pl-4 pr-1.5 transition-colors focus-within:border-[var(--ink)]"
           >
-            <ArrowUp className="h-4 w-4" strokeWidth={2.5} />
-          </button>
-        </form>
-      </div>
+            <textarea
+              ref={textareaRef}
+              rows={1}
+              value={input}
+              onChange={(e) => setInput(e.target.value)}
+              onKeyDown={handleKeyDown}
+              disabled={isSending}
+              placeholder={
+                language === "hinglish"
+                  ? "Apna corrected step ya doubt likho… (Enter to send)"
+                  : "Write your corrected line, or ask for a nudge… (Enter to send)"
+              }
+              className="thin-scroll max-h-28 flex-1 resize-none bg-transparent py-2 text-sm leading-relaxed placeholder:text-[var(--mute)]/70 focus:outline-none sm:text-[15px]"
+            />
+            <button
+              type="submit"
+              aria-label="Send"
+              disabled={!input.trim() || isSending}
+              className="inline-flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-[var(--ink)] text-white transition duration-300 hover:bg-[var(--red)] active:scale-95 disabled:opacity-25 disabled:hover:bg-[var(--ink)]"
+            >
+              <ArrowUp className="h-4 w-4" strokeWidth={2.5} />
+            </button>
+          </form>
+        </div>
+      )}
     </div>
   );
 }

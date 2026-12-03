@@ -3,6 +3,7 @@ import {
   checkAndSanitizeAnswerLeak,
   computeTelemetry,
   DEFAULT_MODEL,
+  formatUserFacingError,
   getGeminiClient,
 } from "@/lib/gemini";
 import { ANALYZE_RESPONSE_SCHEMA, buildAnalyzeSystemPrompt } from "@/lib/prompts";
@@ -64,6 +65,23 @@ export async function POST(req: NextRequest) {
     }
 
     const parsed = JSON.parse(rawText) as Omit<DiagnosisResult, "telemetry">;
+
+    if (!parsed.isValidMathsAttempt) {
+      const result: DiagnosisResult = {
+        ...parsed,
+        isValidMathsAttempt: false,
+        problemStatement: "",
+        problemLatex: "",
+        topic: "Not a maths problem",
+        steps: [],
+        firstErrorStepNumber: null,
+        misconceptionCategory: "NO_ERROR",
+        expectedFinalAnswer: "",
+        telemetry: computeTelemetry(latencyMs, response.usageMetadata),
+      };
+      return NextResponse.json(result);
+    }
+
     const { safeReply } = checkAndSanitizeAnswerLeak(
       parsed.initialPrompt,
       parsed.expectedFinalAnswer,
@@ -72,14 +90,18 @@ export async function POST(req: NextRequest) {
 
     const result: DiagnosisResult = {
       ...parsed,
+      isValidMathsAttempt: true,
       initialPrompt: safeReply,
       telemetry: computeTelemetry(latencyMs, response.usageMetadata),
     };
 
     return NextResponse.json(result);
   } catch (err) {
-    const message = err instanceof Error ? err.message : "Failed to analyze image.";
-    console.error("[/api/analyze] Error:", message);
+    console.error("[/api/analyze] Error:", err);
+    const message = formatUserFacingError(
+      err,
+      "Could not analyze this photo. Please try again."
+    );
     return NextResponse.json({ error: message }, { status: 500 });
   }
 }
