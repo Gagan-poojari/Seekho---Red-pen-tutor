@@ -2,6 +2,7 @@
 
 import React, { useMemo, useState } from "react";
 import { Upload } from "lucide-react";
+import { Navbar } from "@/components/Navbar";
 import { NotebookViewer } from "@/components/NotebookViewer";
 import { TutorChat } from "@/components/TutorChat";
 import type {
@@ -258,66 +259,12 @@ export default function HomePage() {
         </div>
       )}
 
-      {/* Header */}
-      <header className="sticky top-0 z-40 border-b border-[var(--line)] bg-white/90 backdrop-blur-md">
-        <div className="mx-auto flex max-w-7xl items-center justify-between gap-3 px-5">
-          <button
-            type="button"
-            onClick={handleReset}
-            className="flex items-center"
-            title="Back to start"
-          >
-            <img
-              src="/home/logo.png"
-              alt="Seekho — Red-Pen Tutor"
-              className="-my-3 h-[4.5rem] w-auto object-contain sm:h-20"
-            />
-          </button>
-
-          <div className="flex items-center gap-4">
-            {sessionStats.turns > 0 && (
-              <div className="hidden rounded-full bg-[var(--soft)] px-3.5 py-1.5 text-xs font-medium text-[var(--mute)] md:block">
-                {sessionStats.turns} turns · {sessionStats.avgLatency}ms avg · ₹
-                {sessionStats.totalInr}
-              </div>
-            )}
-
-            <div
-              role="group"
-              aria-label="Language"
-              className="relative grid grid-cols-2 rounded-full bg-[var(--soft)] p-1 text-sm font-semibold"
-            >
-              <span
-                aria-hidden
-                className="absolute inset-y-1 left-1 w-[calc(50%-4px)] rounded-full bg-[var(--ink)] transition-transform duration-500"
-                style={{
-                  transform:
-                    language === "en" ? "translateX(0)" : "translateX(100%)",
-                  transitionTimingFunction: "var(--ease)",
-                }}
-              />
-              <button
-                type="button"
-                onClick={() => setLanguage("en")}
-                className={`relative z-10 rounded-full px-4 py-1.5 transition-colors duration-300 ${
-                  language === "en" ? "text-white" : "text-[var(--mute)]"
-                }`}
-              >
-                English
-              </button>
-              <button
-                type="button"
-                onClick={() => setLanguage("hinglish")}
-                className={`relative z-10 rounded-full px-4 py-1.5 transition-colors duration-300 ${
-                  language === "hinglish" ? "text-white" : "text-[var(--mute)]"
-                }`}
-              >
-                Hinglish
-              </button>
-            </div>
-          </div>
-        </div>
-      </header>
+      <Navbar
+        language={language}
+        onLanguageChange={setLanguage}
+        sessionStats={sessionStats}
+        onReset={handleReset}
+      />
 
       {error && (
         <div className="rise mx-auto mt-4 w-full max-w-7xl px-5">
@@ -408,11 +355,12 @@ export default function HomePage() {
             </ol>
 
             <div
-              className="rise mt-20 w-full text-left"
+              id="samples"
+              className="rise mt-20 w-full scroll-mt-24 text-left"
               style={{ ["--d" as string]: "420ms" }}
             >
               <p className="mb-5 text-xl font-bold tracking-tight">
-                No photo handy? Try a marked page.
+                No photo handy? Try a marked page (hand written by a human(me)).
               </p>
               <div className="grid gap-6 sm:grid-cols-3">
                 {SAMPLE_NOTEBOOKS.map((sample) => (
