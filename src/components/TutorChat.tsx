@@ -1,7 +1,7 @@
 "use client";
 
 import React, { useEffect, useRef, useState } from "react";
-import { ArrowDown, ArrowUp, Check, PenTool, RotateCcw } from "lucide-react";
+import { ArrowDown, ArrowUp, Check, RotateCcw } from "lucide-react";
 import type { ChatMessage, LanguageMode, ScaffoldingLevel } from "@/lib/types";
 import { MathText } from "./MathText";
 
@@ -29,11 +29,14 @@ function TutorAvatar({ active = true }: { active?: boolean }) {
   return (
     <span
       aria-hidden
-      className={`mt-0.5 inline-flex shrink-0 items-center justify-center rounded-full bg-[var(--red)]/10 text-[var(--red)] ${
-        active ? "h-7 w-7" : "h-6 w-6 opacity-55"
+      className={`relative mt-0.5 inline-flex shrink-0 items-center justify-center rounded-full border border-[var(--line)] bg-white font-bold tracking-tight text-[var(--ink)] ${
+        active ? "h-6 w-6 text-[11px]" : "h-5 w-5 text-[10px] opacity-55"
       }`}
     >
-      <PenTool className={active ? "h-3.5 w-3.5" : "h-3 w-3"} />
+      S
+      {active && (
+        <span className="absolute -right-0.5 -top-0.5 h-2 w-2 rounded-full border border-white bg-[var(--red)]" />
+      )}
     </span>
   );
 }

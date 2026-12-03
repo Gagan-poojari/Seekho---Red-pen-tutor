@@ -12,13 +12,13 @@ An interactive Class 10 maths tutor. Instead of ignoring a student's work and pr
 
 ### Run Locally
 ```bash
-git clone <your-repo-url>
-cd Seekho
+git clone https://github.com/Gagan-poojari/Seekho---Red-pen-tutor.git
+cd Seekho---Red-pen-tutor
 npm install
 # Create .env.local with GEMINI_API_KEY=your_key
 npm run dev
 ```
-Open [http://localhost:3000](http://localhost:3000). You can upload any handwritten Class 10 maths photo or click one of the **3 built-in sample notebooks** to test immediately.
+Open [http://localhost:3000](http://localhost:3000). A quick 3-step first-visit walkthrough introduces the flow (skippable anytime), and you can also visit `/how-it-works` for the video walkthrough. Upload any handwritten Class 10 maths photo or click one of the **3 built-in sample notebooks** to test immediately.
 
 ### Run Evals
 ```bash
@@ -40,9 +40,10 @@ Runs `evals/run_evals.mjs` against the 3 sample notebooks to verify broken-step 
      - **Level 2 (Parallel Micro-Example):** Teaches the pattern using a tiny, unrelated example with small numbers.
      - **Level 3 (Guided Fill-in-the-Blank):** Gives the structural skeleton of *only* that broken line with a `[ ? ]` blank.
 
-3. **Deterministic No-Spoiler Guardrail & Live Cost Telemetry (`src/lib/gemini.ts`)**
+3. **Deterministic No-Spoiler Guardrail & Non-Maths Validation (`src/lib/gemini.ts`, `src/app/api/analyze/route.ts`)**
    - `checkAndSanitizeAnswerLeak()` checks tutor responses against `expectedFinalAnswer` before returning them to the student.
-   - Every turn reports live latency (ms) and estimated cost (₹ / USD) in the UI.
+   - `isValidMathsAttempt` validates that the uploaded image actually contains maths working before diagnosing, preventing hallucinated equations on unrelated photos.
+   - API responses include latency and token-cost telemetry for evaluation via `npm run eval`, while keeping the student-facing UI clean.
 
 4. **English & Hinglish Support**
    - Instant toggle in the header for natural Indian classroom Hinglish explanations.

@@ -80,6 +80,7 @@ export function Navbar({
           </Link>
           <Link
             href="/how-it-works"
+            data-tour="tutorial"
             className={`inline-flex items-center gap-1.5 rounded-full px-4 py-1.5 text-sm font-semibold transition-all duration-200 ${
               isHowItWorks
                 ? "bg-white text-[var(--ink)] shadow-xs"
@@ -101,6 +102,7 @@ export function Navbar({
             <div
               role="group"
               aria-label="Language"
+              data-tour="language"
               className="relative grid grid-cols-2 rounded-full bg-[var(--soft)] p-1 text-xs font-semibold sm:text-sm"
             >
               <span

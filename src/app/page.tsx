@@ -5,6 +5,7 @@ import { Upload } from "lucide-react";
 import { Navbar } from "@/components/Navbar";
 import { NotebookViewer } from "@/components/NotebookViewer";
 import { TutorChat } from "@/components/TutorChat";
+import { WalkthroughModal } from "@/components/WalkthroughModal";
 import type {
   ChatMessage,
   DiagnosisResult,
@@ -252,6 +253,8 @@ export default function HomePage() {
         onReset={handleReset}
       />
 
+      <WalkthroughModal />
+
       {error && (
         <div className="rise mx-auto mt-4 w-full max-w-7xl px-5">
           <div className="rounded-2xl bg-[var(--red)] px-5 py-3 text-sm font-medium text-white">
@@ -301,6 +304,7 @@ export default function HomePage() {
             </p>
 
             <label
+              data-tour="upload"
               className="rise group mt-10 inline-flex cursor-pointer items-center gap-4 rounded-full bg-[var(--ink)] py-3 pl-8 pr-3 text-lg font-semibold text-white transition duration-300 hover:bg-[var(--red)] active:scale-[0.98]"
               style={{ ["--d" as string]: "220ms" }}
             >
@@ -347,7 +351,7 @@ export default function HomePage() {
               <p className="mb-5 text-xl font-bold tracking-tight">
                 No photo handy? Try a marked page (hand written by a human(me)).
               </p>
-              <div className="grid gap-6 sm:grid-cols-3">
+              <div data-tour="samples" className="grid gap-6 sm:grid-cols-3">
                 {SAMPLE_NOTEBOOKS.map((sample) => (
                   <button
                     key={sample.id}
