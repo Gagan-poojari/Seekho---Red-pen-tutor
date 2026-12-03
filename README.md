@@ -1,8 +1,6 @@
-# Seekho Red-Pen Tutor - Class 10 AI Maths Tutor
+# Seekho — Red-Pen Tutor
 
-> **Demo Video (≤ 5 min):** `[Add your YouTube / Loom / Google Drive link here before submitting]`
-
-An interactive AI maths tutor built for Class 10 students. Instead of ignoring a student's work and printing a full solution, it **reads the student's handwritten notebook photo, highlights the exact line where their thinking broke down, and guides them step-by-step** using an adaptive Socratic state machine.
+An interactive Class 10 maths tutor. Instead of ignoring a student's work and printing a full solution, it **reads the student's handwritten notebook photo, highlights the exact line where their thinking broke down, and guides them step-by-step** using an adaptive Socratic state machine.
 
 ---
 
@@ -39,8 +37,7 @@ An interactive AI maths tutor built for Class 10 students. Instead of ignoring a
 git clone <your-repo-url>
 cd Seekho
 npm install
-cp .env.example .env.local
-# Add your GEMINI_API_KEY inside .env.local
+# Create .env.local with GEMINI_API_KEY=your_key
 npm run dev
 ```
 Open [http://localhost:3000](http://localhost:3000). You can upload any handwritten Class 10 maths photo or click one of the **3 built-in sample notebooks** to test immediately.

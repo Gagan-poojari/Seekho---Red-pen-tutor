@@ -131,7 +131,7 @@ function languageInstruction(language: LanguageMode): string {
 }
 
 export function buildAnalyzeSystemPrompt(language: LanguageMode): string {
-  return `You are an expert Class 10 Maths teacher in India (Seekho AI Tutor).
+  return `You are an expert Class 10 Maths teacher in India (Seekho Red-Pen Tutor).
 A student has uploaded a photo of a maths question and their handwritten attempt.
 
 Your job:
