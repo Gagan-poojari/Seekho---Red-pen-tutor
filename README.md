@@ -1,4 +1,4 @@
-# Seekho — Red-Pen Tutor
+# Seekho - Red-Pen Tutor
 
 An interactive Class 10 maths tutor. Instead of ignoring a student's work and printing a full solution, it **reads the student's handwritten notebook photo, highlights the exact line where their thinking broke down, and guides them step-by-step** using an adaptive Socratic state machine.
 
