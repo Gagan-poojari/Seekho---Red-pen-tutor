@@ -1,11 +1,7 @@
 "use client";
 
 import React, { useEffect, useRef, useState } from "react";
-import {
-  CheckCircle2,
-  Send,
-  ShieldCheck,
-} from "lucide-react";
+import { ArrowUp, Check } from "lucide-react";
 import type { ChatMessage, LanguageMode, ScaffoldingLevel } from "@/lib/types";
 import { MathText } from "./MathText";
 
@@ -19,11 +15,28 @@ interface TutorChatProps {
 }
 
 const SCAFFOLDING_STEPS: { level: ScaffoldingLevel; label: string; desc: string }[] = [
-  { level: 0, label: "L0 Pinpoint", desc: "Point at broken line" },
-  { level: 1, label: "L1 Rule Recall", desc: "Refresh core concept" },
-  { level: 2, label: "L2 Micro-Example", desc: "Simpler parallel problem" },
-  { level: 3, label: "L3 Fill-Blank", desc: "Scaffold single line" },
+  { level: 0, label: "Pinpoint", desc: "Look at the marked line" },
+  { level: 1, label: "Recall", desc: "Refresh the rule" },
+  { level: 2, label: "Example", desc: "Try a simpler one" },
+  { level: 3, label: "Fill in", desc: "Complete the line" },
 ];
+
+function PenMark({ className = "" }: { className?: string }) {
+  return (
+    <svg
+      aria-hidden
+      viewBox="0 0 28 28"
+      className={className}
+      fill="none"
+      stroke="var(--red)"
+      strokeWidth="2.4"
+      strokeLinecap="round"
+    >
+      <ellipse cx="14" cy="14" rx="11.5" ry="8.5" transform="rotate(-8 14 14)" />
+      <path d="M10.5 11l7 6M17.5 11l-7 6" />
+    </svg>
+  );
+}
 
 export function TutorChat({
   messages,
@@ -35,10 +48,15 @@ export function TutorChat({
 }: TutorChatProps) {
   const [input, setInput] = useState("");
   const endRef = useRef<HTMLDivElement | null>(null);
+  const inputRef = useRef<HTMLInputElement | null>(null);
 
   useEffect(() => {
-    endRef.current?.scrollIntoView({ behavior: "smooth" });
+    endRef.current?.scrollIntoView({ behavior: "smooth", block: "end" });
   }, [messages, isSending]);
+
+  useEffect(() => {
+    if (!isSending && messages.length > 1) inputRef.current?.focus();
+  }, [isSending, messages.length]);
 
   const handleSubmit = (e: React.FormEvent) => {
     e.preventDefault();
@@ -52,82 +70,112 @@ export function TutorChat({
       ? ["Samajh nahi aaya", "Ek simple example do"]
       : ["I don't understand", "Can you give a simpler example?"];
 
+  let lastTutorId: string | null = null;
+  for (const m of messages) if (m.role === "tutor") lastTutorId = m.id;
+
+  const current = SCAFFOLDING_STEPS[scaffoldingLevel];
+
   return (
-    <div className="flex h-full flex-col rounded-xl border border-stone-200 bg-white shadow-xs">
-      {/* Adaptive Scaffolding Ladder */}
-      <div className="border-b border-stone-200 bg-stone-50/70 px-4 py-3">
-        <div className="mb-2 flex items-center justify-between">
-          <span className="text-xs font-semibold text-stone-700">
-            Hint Progression
-          </span>
-          <span className="inline-flex items-center gap-1 rounded-full border border-emerald-200 bg-emerald-50 px-2 py-0.5 text-[11px] font-medium text-emerald-700">
-            <ShieldCheck className="h-3 w-3" />
-            No-Spoiler Guardrail
-          </span>
+    <div className="flex h-full flex-col overflow-hidden rounded-3xl border border-[var(--line)] bg-white">
+      {/* Ink gauge */}
+      <div className="px-6 pb-5 pt-5">
+        <div className="flex items-end justify-between">
+          <p className="text-base font-bold tracking-tight">{current?.label}</p>
+          <p className="text-xs font-medium text-[var(--mute)]">
+            Hint {scaffoldingLevel + 1} of 4 · {current?.desc}
+          </p>
         </div>
 
-        <div className="grid grid-cols-4 gap-1.5">
-          {SCAFFOLDING_STEPS.map((step) => {
-            const active = scaffoldingLevel === step.level;
-            const passed = scaffoldingLevel > step.level;
-            return (
-              <div
-                key={step.level}
-                title={step.desc}
-                className={`rounded-lg border px-2 py-1.5 text-center transition ${
-                  active
-                    ? "border-red-300 bg-red-50 text-red-900"
-                    : passed
-                    ? "border-stone-200 bg-white text-stone-500"
-                    : "border-transparent bg-stone-100/80 text-stone-400"
-                }`}
+        <div className="mt-3 flex items-center" aria-hidden>
+          <div className="grid flex-1 grid-cols-4 gap-1">
+            {SCAFFOLDING_STEPS.map((s) => (
+              <span
+                key={s.level}
+                className="relative h-3.5 overflow-hidden rounded-full bg-[var(--soft)]"
               >
-                <div className="text-[11px] font-semibold">{step.label}</div>
-                <div className="hidden truncate text-[10px] sm:block">
-                  {step.desc}
-                </div>
-              </div>
-            );
-          })}
+                <span
+                  className="absolute inset-0 origin-left bg-[var(--red)] transition-transform duration-700"
+                  style={{
+                    transform:
+                      scaffoldingLevel >= s.level ? "scaleX(1)" : "scaleX(0)",
+                    transitionTimingFunction: "var(--ease)",
+                    transitionDelay: `${s.level * 90}ms`,
+                  }}
+                />
+              </span>
+            ))}
+          </div>
+          <span
+            className="ml-1 h-3.5 w-5 bg-[var(--ink)]"
+            style={{ clipPath: "polygon(0 0, 100% 50%, 0 100%)" }}
+          />
+        </div>
+        <div className="mt-2 grid grid-cols-4 gap-1 pr-6 text-[11px] font-semibold">
+          {SCAFFOLDING_STEPS.map((s) => (
+            <span
+              key={s.level}
+              className={
+                scaffoldingLevel === s.level
+                  ? "text-[var(--ink)]"
+                  : "text-[var(--mute)]/70"
+              }
+            >
+              {s.label}
+            </span>
+          ))}
         </div>
       </div>
 
-      {/* Chat Messages */}
-      <div className="flex-1 space-y-3 overflow-y-auto p-4">
+      {/* Conversation: the current question is big, the past recedes */}
+      <div className="thin-scroll min-h-0 flex-1 space-y-6 overflow-y-auto border-t border-[var(--line)] px-6 py-6">
         {messages.map((msg) => {
           const isTutor = msg.role === "tutor";
+          const isCurrent = msg.id === lastTutorId;
           return (
             <div
               key={msg.id}
-              className={`flex flex-col ${isTutor ? "items-start" : "items-end"}`}
+              className={`rise flex ${isTutor ? "justify-start" : "justify-end"}`}
             >
-              <div
-                className={`max-w-[88%] rounded-2xl px-4 py-3 text-sm leading-relaxed ${
-                  isTutor
-                    ? "rounded-tl-sm border border-stone-200 bg-stone-50 text-stone-800"
-                    : "rounded-tr-sm bg-stone-900 text-white"
-                }`}
-              >
-                <MathText text={msg.content} />
-              </div>
-
-              {isTutor && (msg.telemetry || msg.answerLeakBlocked) && (
-                <div className="mt-1 flex items-center gap-2 px-1 text-[10px] text-stone-400">
-                  {msg.scaffoldingLevel !== undefined && (
-                    <span className="font-medium text-red-700">
-                      Level {msg.scaffoldingLevel}
-                    </span>
-                  )}
-                  {msg.telemetry && (
-                    <span>
-                      {msg.telemetry.latencyMs}ms • ₹{msg.telemetry.estimatedCostInr}
-                    </span>
-                  )}
-                  {msg.answerLeakBlocked && (
-                    <span className="rounded bg-amber-100 px-1.5 py-0.2 text-amber-800">
-                      Spoiler Redacted
-                    </span>
-                  )}
+              {isTutor ? (
+                <div className="flex max-w-full gap-3">
+                  <PenMark
+                    className={`mt-1 shrink-0 ${isCurrent ? "h-7 w-7" : "h-5 w-5 opacity-40"}`}
+                  />
+                  <div>
+                    <div
+                      className={`transition-all duration-500 ${
+                        isCurrent
+                          ? "text-[1.4rem] font-semibold leading-[1.35] tracking-tight text-[var(--ink)] sm:text-[1.65rem]"
+                          : "text-[15px] leading-relaxed text-[var(--mute)]"
+                      }`}
+                    >
+                      <MathText text={msg.content} />
+                    </div>
+                    {(msg.telemetry || msg.answerLeakBlocked) && (
+                      <div className="mt-2 flex flex-wrap items-center gap-x-3 gap-y-1 text-[11px] font-medium text-[var(--mute)]/80">
+                        {msg.scaffoldingLevel !== undefined && (
+                          <span className="text-[var(--red)]">
+                            {SCAFFOLDING_STEPS[msg.scaffoldingLevel]?.label}
+                          </span>
+                        )}
+                        {msg.telemetry && (
+                          <span>
+                            {msg.telemetry.latencyMs}ms · ₹
+                            {msg.telemetry.estimatedCostInr}
+                          </span>
+                        )}
+                        {msg.answerLeakBlocked && (
+                          <span className="rounded-full bg-[var(--soft)] px-2 py-0.5 text-[var(--ink)]">
+                            Answer withheld
+                          </span>
+                        )}
+                      </div>
+                    )}
+                  </div>
+                </div>
+              ) : (
+                <div className="max-w-[80%] rounded-2xl rounded-br-sm bg-[var(--ink)] px-4 py-2.5 text-[15px] leading-relaxed text-white">
+                  <MathText text={msg.content} />
                 </div>
               )}
             </div>
@@ -135,34 +183,37 @@ export function TutorChat({
         })}
 
         {isSending && (
-          <div className="flex items-start">
-            <div className="rounded-2xl rounded-tl-sm border border-stone-200 bg-stone-50 px-4 py-3 text-xs text-stone-500">
-              Reviewing your step...
+          <div className="rise flex gap-3">
+            <PenMark className="mt-0.5 h-6 w-6 shrink-0 opacity-40" />
+            <div className="dots py-2" aria-label="Reviewing your step">
+              <span />
+              <span />
+              <span />
             </div>
           </div>
         )}
 
         {problemSolved && (
-          <div className="flex items-center gap-2 rounded-xl border border-emerald-200 bg-emerald-50 p-3 text-xs font-medium text-emerald-800">
-            <CheckCircle2 className="h-4 w-4 shrink-0 text-emerald-600" />
-            Well done - you spotted the mistake and solved it yourself.
+          <div className="rise flex items-center gap-3 rounded-2xl bg-[var(--ok)]/10 px-5 py-4 text-base font-semibold text-[var(--ok)]">
+            <Check className="h-5 w-5 shrink-0" strokeWidth={3} />
+            You found the slip and fixed it yourself.
           </div>
         )}
 
         <div ref={endRef} />
       </div>
 
-      {/* Input Area */}
-      <div className="border-t border-stone-200 p-3">
+      {/* Composer */}
+      <div className="px-6 pb-5 pt-3">
         {!problemSolved && (
-          <div className="mb-2 flex flex-wrap gap-1.5">
+          <div className="mb-3 flex flex-wrap gap-2">
             {quickPrompts.map((q) => (
               <button
                 key={q}
                 type="button"
                 disabled={isSending}
                 onClick={() => onSendMessage(q)}
-                className="rounded-full border border-stone-200 bg-stone-50 px-3 py-1 text-xs font-medium text-stone-600 transition hover:border-stone-400 hover:bg-stone-100 hover:text-stone-900 disabled:opacity-50"
+                className="rounded-full bg-[var(--soft)] px-4 py-2 text-sm font-medium transition hover:bg-[var(--ink)] hover:text-white disabled:opacity-40"
               >
                 {q}
               </button>
@@ -170,25 +221,30 @@ export function TutorChat({
           </div>
         )}
 
-        <form onSubmit={handleSubmit} className="flex items-center gap-2">
+        <form
+          onSubmit={handleSubmit}
+          className="flex items-center gap-2 rounded-full border-2 border-[var(--line)] py-1.5 pl-5 pr-1.5 transition-colors focus-within:border-[var(--ink)]"
+        >
           <input
+            ref={inputRef}
             type="text"
             value={input}
             onChange={(e) => setInput(e.target.value)}
             disabled={isSending}
             placeholder={
               language === "hinglish"
-                ? "Apna corrected step ya doubt likho..."
-                : "Type your corrected step or ask for help..."
+                ? "Apna corrected step ya doubt likho…"
+                : "Write your corrected line, or ask for a nudge…"
             }
-            className="flex-1 rounded-xl border border-stone-200 bg-stone-50 px-3.5 py-2.5 text-sm text-stone-900 placeholder:text-stone-400 focus:border-stone-500 focus:bg-white focus:outline-none"
+            className="flex-1 bg-transparent py-2 text-base placeholder:text-[var(--mute)]/70 focus:outline-none"
           />
           <button
             type="submit"
+            aria-label="Send"
             disabled={!input.trim() || isSending}
-            className="inline-flex h-10 w-10 items-center justify-center rounded-xl bg-red-700 text-white transition hover:bg-red-800 disabled:cursor-not-allowed disabled:opacity-40"
+            className="inline-flex h-11 w-11 items-center justify-center rounded-full bg-[var(--ink)] text-white transition duration-300 hover:bg-[var(--red)] active:scale-95 disabled:opacity-25 disabled:hover:bg-[var(--ink)]"
           >
-            <Send className="h-4 w-4" />
+            <ArrowUp className="h-5 w-5" strokeWidth={2.5} />
           </button>
         </form>
       </div>

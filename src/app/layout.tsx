@@ -1,11 +1,24 @@
 import type { Metadata } from "next";
+import { Outfit, Caveat } from "next/font/google";
 import "katex/dist/katex.min.css";
 import "./globals.css";
 
+const ui = Outfit({
+  subsets: ["latin"],
+  variable: "--font-ui",
+  display: "swap",
+});
+
+const hand = Caveat({
+  subsets: ["latin"],
+  variable: "--font-hand",
+  display: "swap",
+});
+
 export const metadata: Metadata = {
-  title: "Seekho - Red-Pen Class 10 Maths Tutor",
+  title: "Seekho — Red-Pen Tutor",
   description:
-    "Diagnostic Socratic maths tutor that pinpoints where a student's handwritten working went wrong and guides them step-by-step.",
+    "Photograph your Class 10 maths working. Seekho circles the exact line where it went wrong and guides you to fix it yourself.",
 };
 
 export default function RootLayout({
@@ -14,7 +27,7 @@ export default function RootLayout({
   children: React.ReactNode;
 }>) {
   return (
-    <html lang="en">
+    <html lang="en" className={`${ui.variable} ${hand.variable}`}>
       <body className="min-h-screen antialiased">{children}</body>
     </html>
   );

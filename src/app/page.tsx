@@ -1,7 +1,7 @@
 "use client";
 
 import React, { useMemo, useState } from "react";
-import { Languages, Upload } from "lucide-react";
+import { Upload } from "lucide-react";
 import { NotebookViewer } from "@/components/NotebookViewer";
 import { TutorChat } from "@/components/TutorChat";
 import type {
@@ -49,6 +49,7 @@ export default function HomePage() {
   const [imageUrl, setImageUrl] = useState<string | null>(null);
   const [isAnalyzing, setIsAnalyzing] = useState(false);
   const [isSending, setIsSending] = useState(false);
+  const [isDragging, setIsDragging] = useState(false);
   const [error, setError] = useState<string | null>(null);
 
   const [diagnosis, setDiagnosis] = useState<DiagnosisResult | null>(null);
@@ -225,60 +226,90 @@ export default function HomePage() {
     setProblemSolved(false);
   };
 
-  return (
-    <div className="flex min-h-screen flex-col bg-[#faf8f5]">
-      {/* Header */}
-      <header className="sticky top-0 z-20 border-b border-stone-200 bg-white">
-        <div className="mx-auto flex max-w-7xl flex-wrap items-center justify-between gap-3 px-4 py-2.5">
-          <div className="flex items-center gap-3">
-            <button
-              type="button"
-              onClick={handleReset}
-              className="flex items-center rounded-md focus:outline-none focus-visible:ring-2 focus-visible:ring-red-600"
-              title="Back to home"
-            >
-              <img
-                src="/home/logo.png"
-                alt="Seekho - Red-Pen Tutor"
-                className="h-10 w-auto object-contain sm:h-11"
-              />
-            </button>
-            <span className="hidden border-l border-stone-200 pl-3 text-xs font-medium text-stone-500 sm:inline-block">
-              Class 10 Maths
-            </span>
-          </div>
+  const landing = !imageUrl;
 
-          <div className="flex items-center gap-3">
-            {/* Live Cost & Latency Telemetry */}
+  return (
+    <div
+      className="flex min-h-screen flex-col"
+      onDragOver={(e) => {
+        if (!landing) return;
+        e.preventDefault();
+        setIsDragging(true);
+      }}
+      onDragLeave={(e) => {
+        if (!e.relatedTarget) setIsDragging(false);
+      }}
+      onDrop={(e) => {
+        if (!landing) return;
+        e.preventDefault();
+        setIsDragging(false);
+        const file = e.dataTransfer.files?.[0];
+        if (file) handleFileUpload(file);
+      }}
+    >
+      {/* Drop overlay */}
+      {isDragging && landing && (
+        <div className="fixed inset-0 z-50 flex items-center justify-center bg-white/90 p-6 backdrop-blur-sm">
+          <div className="flex h-full w-full items-center justify-center rounded-[2rem] border-4 border-dashed border-[var(--red)]">
+            <p className="text-4xl font-extrabold tracking-tight text-[var(--red)] sm:text-6xl">
+              Drop it. We'll mark it.
+            </p>
+          </div>
+        </div>
+      )}
+
+      {/* Header */}
+      <header className="sticky top-0 z-40 border-b border-[var(--line)] bg-white/90 backdrop-blur-md">
+        <div className="mx-auto flex max-w-7xl items-center justify-between gap-3 px-5">
+          <button
+            type="button"
+            onClick={handleReset}
+            className="flex items-center"
+            title="Back to start"
+          >
+            <img
+              src="/home/logo.png"
+              alt="Seekho — Red-Pen Tutor"
+              className="-my-3 h-[4.5rem] w-auto object-contain sm:h-20"
+            />
+          </button>
+
+          <div className="flex items-center gap-4">
             {sessionStats.turns > 0 && (
-              <div className="hidden items-center gap-2 rounded-full border border-stone-200 bg-stone-50 px-3 py-1 text-xs text-stone-600 md:inline-flex">
-                <span>Avg {sessionStats.avgLatency}ms</span>
-                <span className="text-stone-300">|</span>
-                <span>Session Cost: ₹{sessionStats.totalInr}</span>
+              <div className="hidden rounded-full bg-[var(--soft)] px-3.5 py-1.5 text-xs font-medium text-[var(--mute)] md:block">
+                {sessionStats.turns} turns · {sessionStats.avgLatency}ms avg · ₹
+                {sessionStats.totalInr}
               </div>
             )}
 
-            {/* English / Hinglish Toggle */}
-            <div className="inline-flex items-center rounded-lg border border-stone-200 bg-stone-100 p-0.5">
+            <div
+              role="group"
+              aria-label="Language"
+              className="relative grid grid-cols-2 rounded-full bg-[var(--soft)] p-1 text-sm font-semibold"
+            >
+              <span
+                aria-hidden
+                className="absolute inset-y-1 left-1 w-[calc(50%-4px)] rounded-full bg-[var(--ink)] transition-transform duration-500"
+                style={{
+                  transform:
+                    language === "en" ? "translateX(0)" : "translateX(100%)",
+                  transitionTimingFunction: "var(--ease)",
+                }}
+              />
               <button
                 type="button"
                 onClick={() => setLanguage("en")}
-                className={`inline-flex items-center gap-1.5 rounded-md px-2.5 py-1 text-xs font-semibold transition ${
-                  language === "en"
-                    ? "bg-white text-stone-900 shadow-xs"
-                    : "text-stone-500 hover:text-stone-800"
+                className={`relative z-10 rounded-full px-4 py-1.5 transition-colors duration-300 ${
+                  language === "en" ? "text-white" : "text-[var(--mute)]"
                 }`}
               >
-                <Languages className="h-3.5 w-3.5" />
                 English
               </button>
               <button
                 type="button"
                 onClick={() => setLanguage("hinglish")}
-                className={`rounded-md px-2.5 py-1 text-xs font-semibold transition ${
-                  language === "hinglish"
-                    ? "bg-white text-stone-900 shadow-xs"
-                    : "text-stone-500 hover:text-stone-800"
+                className={`relative z-10 rounded-full px-4 py-1.5 transition-colors duration-300 ${
+                  language === "hinglish" ? "text-white" : "text-[var(--mute)]"
                 }`}
               >
                 Hinglish
@@ -288,40 +319,63 @@ export default function HomePage() {
         </div>
       </header>
 
-      {/* Error Banner */}
       {error && (
-        <div className="mx-auto mt-4 w-full max-w-7xl px-4">
-          <div className="rounded-xl border border-red-200 bg-red-50 px-4 py-3 text-sm text-red-700">
+        <div className="rise mx-auto mt-4 w-full max-w-7xl px-5">
+          <div className="rounded-2xl bg-[var(--red)] px-5 py-3 text-sm font-medium text-white">
             {error}
           </div>
         </div>
       )}
 
-      {/* Main Content */}
-      <main className="mx-auto flex w-full max-w-7xl flex-1 flex-col p-4">
-        {!imageUrl ? (
-          <div className="mx-auto my-auto flex w-full max-w-3xl flex-col gap-6 py-8">
-            <div className="text-center">
-              <h1 className="text-2xl font-bold tracking-tight text-stone-900 sm:text-3xl">
-                Check a handwritten maths solution
-              </h1>
-              <p className="mx-auto mt-2 max-w-xl text-sm text-stone-600">
-                Instead of giving away the full answer, Seekho marks the exact
-                line where a step went wrong and guides you to fix it yourself.
-              </p>
-            </div>
+      <main className="mx-auto flex w-full max-w-7xl flex-1 flex-col px-5 py-5">
+        {landing ? (
+          <section className="mx-auto flex w-full max-w-5xl flex-1 flex-col items-center justify-center py-10 text-center">
+            <h1
+              className="rise text-[clamp(2.8rem,9vw,7rem)] font-extrabold leading-[0.95] tracking-[-0.045em]"
+              style={{ ["--d" as string]: "0ms" }}
+            >
+              Find the line
+              <br />
+              where it{" "}
+              <span className="relative inline-block whitespace-nowrap">
+                went wrong
+                <svg
+                  aria-hidden
+                  viewBox="0 0 560 130"
+                  preserveAspectRatio="none"
+                  className="pointer-events-none absolute -left-[7%] -top-[16%] h-[134%] w-[114%] overflow-visible"
+                >
+                  <path
+                    d="M80 22 C 230 -8, 480 0, 534 44 C 574 86, 410 128, 272 124 C 110 120, -6 92, 20 52 C 38 22, 140 8, 250 8"
+                    pathLength={1}
+                    fill="none"
+                    stroke="var(--red)"
+                    strokeWidth="6"
+                    strokeLinecap="round"
+                    className="draw"
+                    style={{ ["--d" as string]: "0.7s" }}
+                  />
+                </svg>
+              </span>
+              .
+            </h1>
 
-            {/* Upload Dropzone */}
-            <label className="group flex cursor-pointer flex-col items-center justify-center rounded-xl border-2 border-dashed border-stone-300 bg-white p-10 text-center transition hover:border-red-400 hover:bg-red-50/20">
-              <div className="flex h-12 w-12 items-center justify-center rounded-xl bg-stone-100 text-stone-700 transition group-hover:bg-red-50 group-hover:text-red-700">
-                <Upload className="h-6 w-6" />
-              </div>
-              <p className="mt-3 text-sm font-semibold text-stone-900">
-                Click to upload a notebook photo
-              </p>
-              <p className="mt-1 text-xs text-stone-500">
-                PNG, JPG, or WebP • Works with handwritten Class 10 problems
-              </p>
+            <p
+              className="rise mt-8 max-w-lg text-lg text-[var(--mute)] sm:text-xl"
+              style={{ ["--d" as string]: "120ms" }}
+            >
+              Snap your notebook page. Seekho marks the exact line in red, then
+              gives you a nudge, not the answer.
+            </p>
+
+            <label
+              className="rise group mt-10 inline-flex cursor-pointer items-center gap-4 rounded-full bg-[var(--ink)] py-3 pl-8 pr-3 text-lg font-semibold text-white transition duration-300 hover:bg-[var(--red)] active:scale-[0.98]"
+              style={{ ["--d" as string]: "220ms" }}
+            >
+              Upload a notebook photo
+              <span className="flex h-11 w-11 items-center justify-center rounded-full bg-white text-[var(--ink)] transition-transform duration-500 group-hover:-rotate-12">
+                <Upload className="h-5 w-5" />
+              </span>
               <input
                 type="file"
                 accept="image/*"
@@ -332,37 +386,72 @@ export default function HomePage() {
                 }}
               />
             </label>
+            <p
+              className="rise mt-3 text-sm text-[var(--mute)]"
+              style={{ ["--d" as string]: "280ms" }}
+            >
+              or drag a photo anywhere on this page
+            </p>
 
-            {/* 1-Click Sample Notebooks */}
-            <div>
-              <p className="mb-2.5 text-xs font-semibold uppercase tracking-wider text-stone-500">
-                Or try a sample Class 10 notebook
+            <ol
+              className="rise mt-10 flex flex-wrap justify-center gap-x-8 gap-y-3 text-sm font-semibold"
+              style={{ ["--d" as string]: "340ms" }}
+            >
+              {["Snap it", "See the slip", "Fix it yourself"].map((s, i) => (
+                <li key={s} className="flex items-center gap-2.5">
+                  <span className="flex h-6 w-6 items-center justify-center rounded-full border-2 border-[var(--red)] text-xs text-[var(--red)]">
+                    {i + 1}
+                  </span>
+                  {s}
+                </li>
+              ))}
+            </ol>
+
+            <div
+              className="rise mt-20 w-full text-left"
+              style={{ ["--d" as string]: "420ms" }}
+            >
+              <p className="mb-5 text-xl font-bold tracking-tight">
+                No photo handy? Try a marked page.
               </p>
-              <div className="grid gap-3 sm:grid-cols-3">
+              <div className="grid gap-6 sm:grid-cols-3">
                 {SAMPLE_NOTEBOOKS.map((sample) => (
                   <button
                     key={sample.id}
                     type="button"
                     onClick={() => handleLoadSample(sample)}
-                    className="flex flex-col items-start rounded-xl border border-stone-200 bg-white p-3.5 text-left transition hover:border-stone-400 hover:shadow-xs"
+                    className="group text-left"
                   >
-                    <span className="text-[11px] font-semibold text-red-700">
-                      {sample.topic}
-                    </span>
-                    <span className="mt-1 text-sm font-semibold text-stone-900">
+                    <div className="relative aspect-[4/3] overflow-hidden rounded-2xl bg-[var(--soft)]">
+                      <img
+                        src={sample.imagePath}
+                        alt=""
+                        className="h-full w-full object-cover transition duration-700 group-hover:scale-[1.04]"
+                      />
+                      <span className="absolute left-3 top-3 max-w-[85%] truncate rounded-full bg-white px-3 py-1 text-[11px] font-semibold shadow-sm">
+                        {sample.topic}
+                      </span>
+                      <span className="absolute bottom-3 right-3 translate-y-2 rounded-full bg-[var(--red)] px-3.5 py-1.5 text-xs font-semibold text-white opacity-0 transition duration-500 group-hover:translate-y-0 group-hover:opacity-100">
+                        Mark this page →
+                      </span>
+                    </div>
+                    <p className="mt-3 text-base font-bold leading-snug">
                       {sample.title}
-                    </span>
-                    <span className="mt-1 text-xs text-stone-500">
+                    </p>
+                    <p className="mt-0.5 text-sm text-[var(--mute)]">
                       {sample.mistakePreview}
-                    </span>
+                    </p>
                   </button>
                 ))}
               </div>
             </div>
-          </div>
+          </section>
         ) : (
-          <div className="grid flex-1 gap-4 lg:grid-cols-12" style={{ minHeight: "76vh" }}>
-            <div className="lg:col-span-5">
+          <div className="grid flex-1 gap-4 lg:h-[calc(100vh-7.5rem)] lg:grid-cols-12">
+            <div
+              className="rise min-h-0 lg:col-span-5"
+              style={{ ["--d" as string]: "0ms" }}
+            >
               <NotebookViewer
                 imageUrl={imageUrl}
                 diagnosis={diagnosis}
@@ -370,7 +459,10 @@ export default function HomePage() {
                 onReset={handleReset}
               />
             </div>
-            <div className="lg:col-span-7">
+            <div
+              className="rise min-h-[70vh] lg:col-span-7 lg:min-h-0"
+              style={{ ["--d" as string]: "120ms" }}
+            >
               <TutorChat
                 messages={messages}
                 scaffoldingLevel={scaffoldingLevel}
