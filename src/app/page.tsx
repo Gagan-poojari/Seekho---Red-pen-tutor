@@ -311,8 +311,7 @@ export default function HomePage() {
               className="rise mt-8 max-w-lg text-lg text-[var(--mute)] sm:text-xl"
               style={{ ["--d" as string]: "120ms" }}
             >
-              Snap your notebook page. Seekho marks the exact line in red, then
-              gives you a nudge, not the answer.
+              Snap your notebook page. Seekho marks the exact line that contains the mistake, then guides you in the right direction and the proper intuition rather than giving just the answer.
             </p>
 
             <label
