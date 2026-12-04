@@ -2,6 +2,8 @@
 
 An interactive Class 10 maths tutor. Instead of ignoring a student's work and printing a full solution, it **reads the student's handwritten notebook photo, highlights the exact line where their thinking broke down, and guides them step-by-step** using an adaptive Socratic state machine.
 
+**Demo Video:** [Watch the walkthrough](https://drive.google.com/file/d/1dbCpajDlbQxXLe0OUrceyAiVsm_e8UQq/view?usp=sharing)
+
 ---
 
 ## Setup Steps
