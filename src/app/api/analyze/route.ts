@@ -4,7 +4,7 @@ import {
   computeTelemetry,
   DEFAULT_MODEL,
   formatUserFacingError,
-  getGeminiClient,
+  generateContentWithFallback,
 } from "@/lib/gemini";
 import { ANALYZE_RESPONSE_SCHEMA, buildAnalyzeSystemPrompt } from "@/lib/prompts";
 import type { DiagnosisResult, LanguageMode } from "@/lib/types";
@@ -29,13 +29,10 @@ export async function POST(req: NextRequest) {
       );
     }
 
-    const ai = getGeminiClient();
-    const startedAt = Date.now();
-
     // Strip data URL prefix if present
     const cleanBase64 = imageBase64.replace(/^data:[^;]+;base64,/, "");
 
-    const response = await ai.models.generateContent({
+    const { response, latencyMs } = await generateContentWithFallback({
       model: DEFAULT_MODEL,
       contents: [
         {
@@ -58,11 +55,7 @@ export async function POST(req: NextRequest) {
       },
     });
 
-    const latencyMs = Date.now() - startedAt;
-    const rawText = response.text;
-    if (!rawText) {
-      throw new Error("Empty response from Gemini Vision.");
-    }
+    const rawText = response.text!;
 
     const parsed = JSON.parse(rawText) as Omit<DiagnosisResult, "telemetry">;
 

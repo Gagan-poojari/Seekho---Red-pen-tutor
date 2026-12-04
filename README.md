@@ -15,7 +15,7 @@ An interactive Class 10 maths tutor. Instead of ignoring a student's work and pr
 git clone https://github.com/Gagan-poojari/Seekho---Red-pen-tutor.git
 cd Seekho---Red-pen-tutor
 npm install
-# Create .env.local with GEMINI_API_KEY=your_key
+# Create .env.local with GEMINI_API_KEY=your_key (and optional GEMINI_API_KEY_FALLBACK=backup_key)
 npm run dev
 ```
 Open [http://localhost:3000](http://localhost:3000). A quick 3-step first-visit walkthrough introduces the flow (skippable anytime), and you can also visit `/how-it-works` for the video walkthrough. Upload any handwritten Class 10 maths photo or click one of the **3 built-in sample notebooks** to test immediately.

@@ -4,7 +4,7 @@ import {
   computeTelemetry,
   DEFAULT_MODEL,
   formatUserFacingError,
-  getGeminiClient,
+  generateContentWithFallback,
 } from "@/lib/gemini";
 import { buildSocraticTurnPrompt, TUTOR_TURN_SCHEMA } from "@/lib/prompts";
 import type {
@@ -41,9 +41,6 @@ export async function POST(req: NextRequest) {
       );
     }
 
-    const ai = getGeminiClient();
-    const startedAt = Date.now();
-
     const prompt = buildSocraticTurnPrompt({
       diagnosis,
       currentStepNumber,
@@ -53,7 +50,7 @@ export async function POST(req: NextRequest) {
       studentMessage,
     });
 
-    const response = await ai.models.generateContent({
+    const { response, latencyMs } = await generateContentWithFallback({
       model: DEFAULT_MODEL,
       contents: [{ role: "user", parts: [{ text: prompt }] }],
       config: {
@@ -63,11 +60,7 @@ export async function POST(req: NextRequest) {
       },
     });
 
-    const latencyMs = Date.now() - startedAt;
-    const rawText = response.text;
-    if (!rawText) {
-      throw new Error("Empty response from Gemini.");
-    }
+    const rawText = response.text!;
 
     const parsed = JSON.parse(rawText) as {
       reply: string;

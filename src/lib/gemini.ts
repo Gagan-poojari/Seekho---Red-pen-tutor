@@ -8,14 +8,81 @@ const INPUT_COST_PER_M = 0.15;
 const OUTPUT_COST_PER_M = 0.6;
 const USD_TO_INR = 85;
 
-export function getGeminiClient(): GoogleGenAI {
-  const apiKey = process.env.GEMINI_API_KEY;
-  if (!apiKey || apiKey === "your_gemini_api_key_here") {
-    throw new Error(
-      "GEMINI_API_KEY is missing."
-    );
+export function getGeminiApiKeys(): string[] {
+  const candidates = [
+    process.env.GEMINI_API_KEY,
+    process.env.GEMINI_API_KEY_FALLBACK,
+    ...(process.env.GEMINI_API_KEYS?.split(",") ?? []),
+  ]
+    .map((k) => k?.trim())
+    .filter((k): k is string => Boolean(k) && k !== "your_gemini_api_key_here");
+
+  const unique = Array.from(new Set(candidates));
+  if (unique.length === 0) {
+    throw new Error("GEMINI_API_KEY is missing.");
   }
-  return new GoogleGenAI({ apiKey });
+  return unique;
+}
+
+export function getGeminiClient(): GoogleGenAI {
+  const [primaryKey] = getGeminiApiKeys();
+  return new GoogleGenAI({ apiKey: primaryKey });
+}
+
+function isRetryableWithFallback(err: unknown): boolean {
+  const msg = (err instanceof Error ? err.message : String(err ?? "")).toLowerCase();
+  if (msg.includes("invalid_argument") || msg.includes("unable to process input image")) {
+    return false;
+  }
+  return (
+    msg.includes("429") ||
+    msg.includes("quota") ||
+    msg.includes("resource_exhausted") ||
+    msg.includes("503") ||
+    msg.includes("overloaded") ||
+    msg.includes("unavailable") ||
+    msg.includes("500") ||
+    msg.includes("internal") ||
+    msg.includes("401") ||
+    msg.includes("403") ||
+    msg.includes("api_key_invalid") ||
+    msg.includes("fetch failed") ||
+    msg.includes("timeout") ||
+    msg.includes("empty response")
+  );
+}
+
+type GenerateContentParams = Parameters<GoogleGenAI["models"]["generateContent"]>[0];
+
+/**
+ * Calls Gemini with automatic fallback to GEMINI_API_KEY_FALLBACK (or GEMINI_API_KEYS)
+ * when the primary key hits rate limits, quota exhaustion, or transient upstream errors.
+ */
+export async function generateContentWithFallback(params: GenerateContentParams) {
+  const keys = getGeminiApiKeys();
+  let lastError: unknown;
+
+  for (let i = 0; i < keys.length; i++) {
+    const ai = new GoogleGenAI({ apiKey: keys[i] });
+    const startedAt = Date.now();
+    try {
+      const response = await ai.models.generateContent(params);
+      if (!response.text) {
+        throw new Error("Empty response from Gemini.");
+      }
+      return { response, latencyMs: Date.now() - startedAt };
+    } catch (err) {
+      lastError = err;
+      const hasNext = i < keys.length - 1;
+      if (hasNext && isRetryableWithFallback(err)) {
+        console.warn(`[gemini] Key #${i + 1} failed, falling back to key #${i + 2}.`);
+        continue;
+      }
+      throw err;
+    }
+  }
+
+  throw lastError ?? new Error("Gemini request failed.");
 }
 
 export function computeTelemetry(
